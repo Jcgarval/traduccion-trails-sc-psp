@@ -38,21 +38,73 @@ payloads, in any order (usually ascending offset)
 `.opp` 323, `.vc3` 322, `.pre` 243, `.bcc` 204, `.eps` 126, `.cl3` 88, `._dt` 48, `.txt` 25,
 `.png` 3, `.dt1`/`.dt2` 1 each.
 
-## 3. Compression — **[open]**
+## 3. Compression — **[verified]** (mode 2)
 
-**[verified]** Compressed entries are **not** classic 8-flag-bit LZSS. A brute-force sweep over
-skip ∈ {0,4,8,12,16} × bit order × literal polarity × offset/length packing × min-match 2/3 ×
-window seeding (640 combinations) failed to reproduce the known plaintext of `psele.txt`
-(661 stored → 984 plain, entry 0 of `data_sc/map5/dt0001.dat`).
+Compressed entries use **Falcom BZip, mode 2** (unofficial name FALCOM2; no relation to bzip2).
 
-**[verified]** Control-byte alignment of that pair shows raw ASCII runs interpolated with
-non-ASCII single bytes (`\x05`, `\x07`, `\xa0`, `\t`), i.e. the compressed stream is a
-token/back-reference mix, not a bitstream that happens to look like text.
+## 3c. Battle text (dt3\*._dt)
 
-Next step: study a real implementation (`github.com/ZhenjianYang/EDDecompiler`,
-`ghpages.uyjulian.pw/falcom-dumps/tools`) and port the matching variant; validate against
-`psele.txt` and at least two `.vag` entries (round-trip recompress must reproduce the original
-byte-for-byte before any patch is attempted).
+Extraction of battle barks from data_sc/battle/dat/dt3*._dt follows the same NUL-terminated
+segment approach as Format A, with additional filtering:
+
+- Segments containing backslash `\` are dropped (these are filenames such as `.eff` paths).
+- Segments shorter than 4 bytes are dropped (short interjections that are not prose).
+- Segments lacking any ASCII letter `A-Za-z` are dropped (pure binary or symbol runs).
+- Remaining segments are treated as potential battle barks; their absolute file offset,
+  NUL-terminated length (including trailing `0x00`), raw hex and decoded text are recorded
+  in the corpus with ID `d{disc}:{iso_path}:{string_index}`.
+
+This heuristic was chosen because many entries in dt3*._dt are effect-file references or
+pure binary fields. It captures the majority of the short one- or two-sentence barks used in
+combat while reliably filtering noise. The 4-byte minimum and letter-presence test are
+configurable; the tool records the exact thresholds used in the manifest.
+
+Reference: the `falcompress` crate (`docs.rs/falcompress`), which documents the same algorithm
+for Trails in the Sky archive files. It is *not* LZSS: a 640-combination LZSS sweep failed
+because the flag word is 16-bit and only its high byte carries flags.
+
+### Entry payload framing (verified on 181 entries)
+
+```
+u32 end          == 16 + stream_len      (start of the 4-byte footer)
+u32 plain_size
+u32 mode         == 2
+u16 stream_len
+u8  stream[stream_len]
+u8  term[2]      == 00 00
+u8  tag          == 0x06
+u8  first_byte   == plain[0]             (file-type sniff byte, verified 181/181)
+u8  pad[2]       == 00 00
+```
+
+Total stored size = `20 + stream_len`.
+
+### Bitstream
+
+Flags come from a little-endian `u16` but only the **high byte** is used, LSB first, 8 flags
+per word; the low byte is skipped. Per flag:
+
+| flag | meaning |
+|------|---------|
+| `0` | literal byte |
+| `10` | `offset` = next raw u8, `count` = variable count; copy from `offset` back |
+| `11` | 13-bit opcode: `0` = end of stream; `1` = constant run; else `offset` = opcode, `count` = copy |
+
+`count` coding: 1 bit → 2, 3, 4 or 5; `0 0 0 0 0` + 1 bit → `6 + 3 bits` (6..13); else
+`14 + 8 bits` (14..269). Constant run length is `14 + n` with `n` from 4 or 12 bits.
+
+**Evidence:** `psele.txt` in `data_sc/map5/dt0001.dat` (661 stored → 984 plain) decompresses to
+exactly `data_sc/text/psele.txt`, SHA-256 `41db373e…`. 182 entries across `map5`, `map4` and
+`start.dat` decode with correct sizes; the only failures are entries whose `mode` field is
+3, 4 or 21 (different codecs, see §3b).
+
+## 3b. Other codecs — **[open]**
+
+In `data_sc/start.dat`, 16 compressed entries declare `mode` 3, 4 or 21 instead of 2, e.g.
+`t_item._dt`, `t_item2._dt`, `pspfont.dat`. These are likely C77 or another Falcom variant and
+are **not** handled yet. The same text tables also exist uncompressed in `data_sc/text/`, so
+this does not block text work — but if the game reads the `start.dat` copies at boot, both must
+be patched (open question, verify in PPSSPP).
 
 ## 4. Text tables `data_sc/text/*._dt` — **[partially verified]**
 
@@ -78,15 +130,18 @@ u16 offset[count]        absolute offsets from file start
 |----------|---------|--------|
 | `data_sc/text/*._dt` (53 files) | menus, items, magic, quests, books, tutorials | **[verified]** plaintext |
 | `data_sc/battle/dat/dt3*._dt` (701) | battle barks, craft/enemy lines | **[verified]** plaintext, Format A |
-| `data_sc/map4/e####.mc1`, `t####.mc1` | per-map bundle; contains `e0110.bin` (an `event` + `E0110.x` script), `.en2`, `.cl3`, `.eps` | **[verified]** container; script payload compressed |
+| `data_sc/map4/e####.mc1`, `t####.mc1` | per-map bundle; contains `e0110.bin` (an `event` + `E0110.x` script), `.en2`, `.cl3`, `.eps` | **[verified]** container; script decompresses (mode 2) to readable English dialogue; layout in `docs/tech/event-script.md` |
 | `data_sc/map5/dt0000.dat` | save-slot illustrations (`.itp`) | **[verified]** |
 | `data_sc/map5/dt0001.dat` | voice lines (`.vag`) + `psele.txt` + menu image | **[verified]** |
 | `data_sc/map5/dt0002.dat` | save-template assets, `jis2ucs.bin`, `ucs2jis.bin` | **[verified]** |
 | `data_sc/start.dat` (3.4 MB) | boot assets, text tables, `pspfont.dat` | **[verified]** |
 | `data_sc/joutyu.dat` | resident audio/fonts | **[verified]** |
 
-**[assumed]** The main story lives in the `map4` event scripts (`E####.x` bytecode), which is
-why no plaintext scan found "Bracer" outside text tables. Proving this requires the decompressor.
+**[verified]** The main story lives in the `map4` event scripts. Decompressing `e0110.bin` from
+`e0110.mc1` (8,809 → 17,409 bytes) yields a `event\0…E0110.x` container whose text is readable
+English with speaker/format tags, e.g. `#200FHey, you guys.`, `That flight control problem's all
+fixed now.`, `#1000FColor me impressed.`. That is why a plaintext scan finds "Bracer" only in the
+text tables: the dialogue is BZip-compressed inside these bundles.
 
 ## 6. Fonts and images
 

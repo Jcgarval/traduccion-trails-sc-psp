@@ -11,7 +11,11 @@ All commands run from the repository root and never write to the source ISOs.
 | `index_rom.py` | Rebuild `tools/index_disc{1,2}.json`. `--check` verifies they are current; `1`/`2` limits to one disc. |
 | `extract.py` | Copy files out of an ISO into `work/extracted/disc<N>/`. Supports exact paths, `--prefix`, `--dry-run`. |
 | `container.py` | Print a container's entry table; `--unpack DIR` dumps payloads (compressed entries get a `.lz` suffix). |
-
+| `lz.py` | Falcom BZip mode-2 codec: `decompress IN OUT`, `compress IN OUT`, `--check` (known pair + `.vag` + `e0110.bin` round-trips). |
+| `container_build.py` | Rebuild a container with `--replace NAME=PATH` (or `--replace-dir`/`--replace-json`); recomputes offsets/sizes, preserves untouched payloads byte-for-byte. |
+| `script.py` | ED6 SC scena text extractor/reinserter: `extract MC1 BIN --out JSON`, `reinsert MC1 BIN JSON [--out-script OUT] [--allow-length-change]` (offset fixup), `--check` (no-op round-trip on fixtures). |
+| `extract_corpus.py` | Extracts the translatable corpus from a disc: event scripts (`map4/*.mc1`), text tables (`data_sc/text/*._dt`), battle text (`data_sc/battle/dat/dt3*._dt`). Writes `translation/corpus/disc{N}.json` + `manifest.json`; `--check` verifies determinism. |
+| `patch_iso.py` | Patch one file in an ISO9660 image by appending replacement bytes and updating the file's directory record (LBA + size, both endians): `patch_iso SOURCE.iso /PSP_GAME/.../file.mc1 replacement.bin OUTPUT.iso`. |
 ```powershell
 python tools/index_rom.py --check
 python tools/container.py "work/extracted/disc1/PSP_GAME/USRDIR/data_sc/map5/dt0001.dat"

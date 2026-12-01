@@ -6,12 +6,16 @@
 
 ## 0. One-paragraph status
 
-Project bootstrapped. The two source ISOs were indexed and inspected. Game data is **unencrypted**:
-Falcom containers parse cleanly, and the UI/menu/item/book text tables are readable and understood
-at a first-approximation level. The **main story dialogue has not been located in plaintext**; evidence
-points to per-map compressed script bundles (`data_sc/map4/*.bin` containing `event` + `E####.x`
-entries), compressed with a Falcom LZ variant that is **not yet implemented**. The immediate goal is a
-decompressor + round-trip proof on one scene, then a full corpus extraction.
+Project bootstrapped and the compression question is **solved**. The two source ISOs are indexed and
+unencrypted; Falcom containers parse cleanly; the UI/menu/item/book text tables are readable; and
+compressed payloads use **Falcom BZip mode 2**, which now decompresses correctly. Decompressing
+`map4/e0110.mc1`'s `e0110.bin` yields the event script `E0110.x` with the full English dialogue in
+plain sight, so the main story corpus is reachable. Spec 002 (codec/rebuild) is done; spec 003
+(event-script layout) is **done** (AC1-AC4): header/opcodes mapped, `tools/script.py`
+extract/reinsert passes no-op round-trip on 4 fixtures, and length-changing reinsertion with
+offset fixup (`--allow-length-change`) is implemented and fuzz-validated. Spec 004 (corpus
+extraction) is **done**: `tools/extract_corpus.py` produces `translation/corpus/disc{1,2}.json` +
+`manifest.json` (disc1: 28,606 event + 5,883 text-table + 27,056 battle strings; 54 blockers).
 
 ## 1. Verified facts (with evidence)
 
@@ -54,8 +58,9 @@ payload...
 ### Where text lives (map)
 - `data_sc/text/` (53 files): menus, items, magic, quests, books, tutorials. **Not** main story.
 - `data_sc/battle/dat/dt3*. _dt` (701 files): battle barks, craft/enemy lines.
-- `data_sc/map4/e####.mc1` / `t####.mc1`: per-map bundles. `e0110.bin` = `event` + `E0110.x` script.
-  These are the main-story / NPC dialogue candidates.
+- `data_sc/map4/e####.mc1` / `t####.mc1`: per-map bundles. `e0110.bin` = `event` + `E0110.x` script,
+  BZip mode 2 compressed; decompressed it contains the English story dialogue. **Verified** main-story
+  location.
 - `data_sc/map5/dt0000.dat`: save slot illustrations (`.itp`). `dt0001.dat`: voice lines + `psele.txt`
   + `psele` menu image. `dt0002.dat`: save template assets (icons, fonts).
 - `data_sc/joutyu.dat`: resident audio/fonts. `data_sc/start.dat`: boot assets + text tables + font.
@@ -66,6 +71,10 @@ payload...
 - Python 3.14.6, Node 24.17.0, git 2.53. `numpy` installed.
 - PPSSPP: `C:\Program Files\PPSSPP\PPSSPPWindows64.exe`.
 - Git initialized at bootstrap; `work/`, `build/` and `*.iso` are ignored.
+- `tools/script.py` supports `extract`, `reinsert [--allow-length-change]`, `--check`; no-op
+  round-trip verified on e0110/c0500/c1104/c0303 (0 errors).
+- `tools/patch_iso.py` patches one file in an ISO9660 image by appending replacement bytes and
+  updating the file's directory record (LBA + size, both endians). Used for patch003/patch009.
 
 ## 2. Decisions
 
@@ -79,11 +88,19 @@ payload...
 
 ## 3. Open questions / unknowns
 
-1. **Falcom LZ format**: compressed entries are not decoded yet. Not classic 8-flag LZSS.
-   Have a known pair (`psele.txt`: 661 compressed bytes â†’ 984 bytes plaintext) for verification.
-2. Is the story text inside `map4/*.bin` bundles (as `E####.x` bytecode), and what is that bytecode?
-3. Does a full-disk plaintext scan confirm no uncompressed story text elsewhere? (First attempt was
-   aborted; not conclusive.)
+1. ~~**Falcom LZ format**~~ **SOLVED 2026-12-01**: it is Falcom BZip **mode 2**, not LZSS.
+   Entry payload framing and the 16-bit flag word are documented in `docs/tech/formats.md` Â§3.
+   `psele.txt` (661 â†’ 984) reproduces `data_sc/text/psele.txt` exactly. Story text confirmed
+   readable inside `map4` event scripts.
+2. ~~Event-script layout (`E####.x` / `e0110.bin`).~~ **Mostly solved 2026-12-01** (spec 003 done):
+   header, ScnInfo, function table, StringTable, text opcodes (ChrTalk/NpcTalk/AnonymousTalk/Menu/
+   SetChrName) and ScpString control codes mapped and verified on 4 fixtures. Offset fixup for
+   length-changing text replacement implemented (`--allow-length-change`) and fuzz-validated
+   (0 errors). **[open]**: exhaustive proof that no other absolute file offsets exist in code
+   (NewScene/Call targets); PPSSPP visual confirmation that a length-changed line renders
+   (boot ok/no crash obtained, visual modified-line not). See `docs/tech/event-script.md`.
+3. Codecs with `mode` 3, 4 and 21 in `start.dat` (`t_item._dt`, `item2`, `pspfont.dat`): unknown.
+   Does the game read those copies or the uncompressed `data_sc/text/` ones?
 4. `t_item2._dt` variant (>64 KiB string table).
 5. Are `.itp` images re-encodable, or do we need PPSSPP texture replacement (as the 3rd-patch author
    concluded)?
@@ -104,9 +121,17 @@ payload...
 
 ## 5. Next actions (max 3, keep current)
 
-1. Solve the Falcom LZ decompressor against the `psele.txt` known pair; prove it on â‰¥3 entries.
-2. Decompress `map4/e0110.bin`, inspect `E0110.x`, and document the script container/bytecode.
-3. Build `tools/extract_corpus.py` producing `translation/corpus/disc{N}.json` + a manifest with counts.
+1. ~~Land `tools/lz.py` + `tools/container_build.py` (spec 002) and prove the round trip on
+   `dt0001.dat` and `e0110.mc1`.~~ **Done 2026-12-01**: `lz.py --check` 5/5 PASS; `dt0001.dat`
+   rebuild round-trips all 30 entries; AC4 PPSSPP smoke test passed (`qa/002-save-menu.md`).
+2. ~~Map `E####.x` record layout (spec 003).~~ **Done 2026-12-01**: header/opcodes mapped;
+   `tools/script.py` extract/reinsert no-op round-trip passes on e0110 (168)/c0500 (22)/
+   c1104 (157)/c0303 (135), 0 errors; length-changing reinsertion with offset fixup
+   (`--allow-length-change`) implemented and fuzz-validated; PPSSPP boot ok/no crash
+   (patch003 no-op, patch009 length-changed). Evidence `qa/003-event-script.md`.
+3. ~~Build `tools/extract_corpus.py` producing `translation/corpus/disc{N}.json` + a manifest
+   (event scripts + text tables).~~ **Done 2026-12-01**: corpus extracted; 117,152 unique IDs
+   across both discs; determinism verified (`--check`). Next: spec 005 translation.
 
 ## 6. Glossary (living; full list in `docs/project/glossary.md`)
 
@@ -119,3 +144,10 @@ payload...
 | arts | artes | |
 | craft | craft | Keep (genre convention in ES) |
 | Liberl, Grancel, Ruan, Bose, Zeiss | sin traducir | Proper nouns |
+# #   S p e c   0 0 5   p r o g r e s s   ( 2 0 2 6 - 1 2 - 0 1 )  
+ -   t r a n s l a t e . p y   c r e a d o   c o n   C L I   - - c o r p u s ,   - - o u t - d i r ,   - - l a n g ,   - - d r y - r u n  
+ -   T 1 - T 3   i m p l e m e n t a d a s :   e s q u e l e t o   C L I ,   e x t r a c c i ó n   d e   p r o s e ,   c h e c k   d e   l o n g i t u d   p o r   c a t e g o r í a  
+ -   R e s u l t a d o :   6 1 , 5 4 5   s t r i n g s   d i s c   1   ( 2 0 , 2 6 1   v i o l a t i o n s ) ,   5 5 , 6 0 7   s t r i n g s   d i s c   2   ( 1 5 , 7 0 5   v i o l a t i o n s )  
+ -   T 4   e j e c u t a d a :   t r a n s l a t e . p y   - - d i s c   a l l   p r o d u j o   c o r p u s   c o n   l a n g u a g e :   ' e s '   y   s t a t u s :   ' t r a n s l a t e d ' / ' l e n g t h _ v i o l a t i o n '  
+ -   P e n d i e n t e s :   T 5   ( a c t u a l i z a r   m a n i f e s t ) ,   T 6   ( v e r i f i c a r   r e i n s e r c i ó n ) ,   T 7   ( i n d e x _ r o m . p y   - - c h e c k )  
+ 
