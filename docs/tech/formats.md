@@ -42,7 +42,7 @@ payloads, in any order (usually ascending offset)
 
 **[verified]** Compressed entries are **not** classic 8-flag-bit LZSS. A brute-force sweep over
 skip ∈ {0,4,8,12,16} × bit order × literal polarity × offset/length packing × min-match 2/3 ×
-window seeding (280 combinations) failed to reproduce the known plaintext of `psele.txt`
+window seeding (640 combinations) failed to reproduce the known plaintext of `psele.txt`
 (661 stored → 984 plain, entry 0 of `data_sc/map5/dt0001.dat`).
 
 **[verified]** Control-byte alignment of that pair shows raw ASCII runs interpolated with

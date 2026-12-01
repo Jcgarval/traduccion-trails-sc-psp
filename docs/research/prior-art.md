@@ -25,5 +25,5 @@ appears. Do not copy code or assets without a compatible licence and a visible c
 
 - `.itp` images: assume not re-encodable until proven otherwise. Plan for a texture pack.
 - Falcom LZ on this build is not stock LZSS. Don't burn days on brute force; port a known
-  implementation first (`tools/research/brute_lzss.py` documents 280 failed variants).
+  implementation first (`tools/research/brute_lzss.py` documents 640 failed variants).
 - Fixed-width boxes: measure before translating, not after.

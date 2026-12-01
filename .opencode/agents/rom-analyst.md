@@ -21,7 +21,7 @@ You reverse-engineer the game's data formats. Slow, evidence-first, no guessing 
 1. Get a known pair or a known invariant before decoding anything — a compressed entry whose
    inflated size is declared, a file that must round-trip, a structure that appears N times.
 2. Prefer reading an upstream implementation over brute force. Check `docs/research/prior-art.md`
-   first; porting a working decompressor beats 280 failed parameter sweeps.
+   first; porting a working decompressor beats 640 failed parameter sweeps.
 3. Validate on at least three independent files before writing "verified" somewhere. Record
    counter-examples explicitly — `t_item2._dt` exists precisely because one sample lied.
 4. Every probe is a committed script in `tools/research/` with a one-line docstring saying what

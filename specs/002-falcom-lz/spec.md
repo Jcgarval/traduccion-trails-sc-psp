@@ -7,7 +7,7 @@
 ## Problem
 
 Every interesting payload in this game — story scripts (`map4/*.bin`), voice, textures — is
-stored with a Falcom LZ variant that we cannot decode. 280 brute-forced LZSS variants failed
+stored with a Falcom LZ variant that we cannot decode. 640 brute-forced LZSS variants failed
 (`tools/research/brute_lzss.py`), so the format must be implemented from a reference rather than
 guessed. Until it works, no story text can be read, let alone translated.
 

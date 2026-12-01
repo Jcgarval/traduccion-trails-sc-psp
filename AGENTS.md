@@ -43,7 +43,7 @@ python tools/container.py "work/extracted/disc1/PSP_GAME/USRDIR/data_sc/map5/dt0
 - Data is unencrypted ISO9660. Every `.dat`, `.bcc`, `.mc*` and `map4/*.bin` is a Falcom container:
   `u32 count` repeated 4×, then 32-byte entries (`name[16]`, offset, stored size, plain size,
   8 pad). Use `common.parse_container_header`; it validates offsets and sizes.
-- Compression is **not** stock LZSS. 280 parameter variants already failed
+- Compression is **not** stock LZSS. 640 parameter variants already failed
   (`tools/research/brute_lzss.py`); do not brute-force again — port a reference instead (spec 002).
 - `data_sc/text/*._dt` is `u16 table_size`, `u16 offsets`, NUL-terminated ASCII. `t_item2._dt` is
   the >64 KiB exception that breaks this layout.

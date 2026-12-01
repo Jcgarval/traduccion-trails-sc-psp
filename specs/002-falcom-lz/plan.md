@@ -10,7 +10,7 @@ assumed a byte-oriented 8-flag LZSS; the control-byte cadence on the known pair 
 different token layout. Read the upstream decompiler's codec first, port the minimal decoder to
 Python, and validate against `psele.txt` before touching anything else.
 
-Rejected alternative: keep brute-forcing parameters. 280 combinations already failed; the search
+Rejected alternative: keep brute-forcing parameters. 640 combinations already failed; the search
 space grows quadratically and each miss teaches nothing.
 
 ## Design

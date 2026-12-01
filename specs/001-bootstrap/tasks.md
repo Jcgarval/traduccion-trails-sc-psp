@@ -20,7 +20,7 @@ Legend: `[ ]` todo · `[x]` done · `[~]` in progress · `[!]` blocked.
       payloads; the run produced no output file matches).
 - [x] T10 — Inspect `map4/e0110.mc1`: `e0110.bin` decodes to `event` + `E0110.x`, compressed
       8,809 → 17,409 bytes. Prime suspect for story script.
-- [x] T11 — Brute-force LZSS sweep (280 variants) against `psele.txt` — all failed; format is
+- [x] T11 — Brute-force LZSS sweep (640 variants) against `psele.txt` — all failed; format is
       not stock LZSS. Recorded in `tools/research/brute_lzss.py`.
 - [!] T12 — Locate plaintext story text — *blocked by T11; moves to spec 002.*
 
