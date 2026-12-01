@@ -1,0 +1,22 @@
+# Source ROMs — never committed
+*.iso
+*.ISO
+*.cso
+*.pbp
+
+# Working data (extracted assets, rebuilt ISOs, decompressed blobs)
+/work/
+/build/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.mypy_cache/
+.pytest_cache/
+
+# Editors / OS
+.vscode/
+.idea/
+Thumbs.db
+desktop.ini
