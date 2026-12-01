@@ -1,6 +1,6 @@
 # Spec 002 — Falcom LZ codec (decompress + recompress)
 
-- **Status:** approved
+- **Status:** done
 - **Owner:** planner
 - **Depends on:** 001-bootstrap
 
@@ -39,14 +39,17 @@ against a known plaintext/compressed pair and a full container rebuild.
 
 ## Acceptance criteria
 
-- [ ] AC1 — `python tools/lz.py decompress "<entry>" out.bin --size 984` applied to entry 0 of
-      `dt0001.dat` produces a SHA-256 equal to `data_sc/text/psele.txt`.
-- [ ] AC2 — round-trip of that pair and two `.vag` entries passes in `--check` mode.
-- [ ] AC3 — a rebuilt `dt0001.dat` re-parses with `tools/container.py`, has identical entry
-      names/counts, and every entry decompresses to the same plaintext as the original.
-- [ ] AC4 — PPSSPP boots a patched ISO built from the rebuilt container (save-menu data) and the
-      save/load screens still work.
-- [ ] AC5 — `docs/tech/formats.md` §3 is updated from `[open]` to `[verified]` with the
+- [x] AC1 — `python tools/lz.py decompress "<entry>" out.bin --size 984` applied to entry 0 of
+      `dt0001.dat` produces a SHA-256 equal to `data_sc/text/psele.txt`. Verified via
+      `python tools/lz.py --check` (sha256 `41db373e9fda09a1…`).
+- [x] AC2 — round-trip of that pair and two `.vag` entries passes in `--check` mode.
+      (`python tools/lz.py --check` → 5/5 PASS, includes `e0110.bin` too.)
+- [x] AC3 — a rebuilt `dt0001.dat` re-parses with `tools/container.py`, has identical entry
+      names/counts, and every entry decompresses to the same plaintext as the original. Verified
+      by rebuilding in `work/` with `container_build.build_container` and comparing all plaintexts.
+- [x] AC4 — PPSSPP boots a patched ISO built from the rebuilt container (save-menu data) and the
+      save/load screens still work. Evidence: `qa/002-save-menu.md`, user-confirmed 2026-12-01.
+- [x] AC5 — `docs/tech/formats.md` §3 is updated from `[open]` to `[verified]` with the
       algorithm description and the evidence commands.
 
 ## Risks / unknowns

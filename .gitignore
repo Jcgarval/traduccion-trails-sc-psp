@@ -20,3 +20,10 @@ __pycache__/
 .idea/
 Thumbs.db
 desktop.ini
+
+.env
+
+# Generated translation artifacts
+translation/
+final_verify.py
+AGENT_REPORT.md

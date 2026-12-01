@@ -6,8 +6,8 @@ Containers are `.dat`, `.bcc`, `.mcc`, `.mce`, `.mcp`, `.mcl`, `.mc1`, `.mc2`,
     python tools/container.py work/extracted/disc1/.../map5/dt0001.dat
     python tools/container.py work/extracted/disc1/.../map5/dt0001.dat --unpack work/unpacked
 
-``--unpack`` writes each payload as stored. Compressed entries stay compressed;
-decompression is a separate, not-yet-implemented step (see ``specs/002-*``).
+``--unpack`` writes each payload as stored. Compressed entries keep a ``.lz``
+suffix; decode them with ``python tools/lz.py decompress IN OUT``.
 """
 
 from __future__ import annotations
