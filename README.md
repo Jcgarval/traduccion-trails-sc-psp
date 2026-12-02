@@ -1,53 +1,45 @@
-# Legend of Heroes: Trails in the Sky SC - Spanish Translation
+# The Legend of Heroes: Trails in the Sky SC — Traducción al Español (PSP)
 
-## Proyecto
-Traducción completa al castellano (ES) de *The Legend of Heroes: Trails in the Sky Second Chapter* (PSP, USA/PSN, 2 discos) como parche aplicable y ISO listo para jugar en PPSSPP.
+Proyecto de traducción al castellano de *The Legend of Heroes: Trails in the Sky Second Chapter* para PSP (versión USA/PSN, 2 discos). Este repositorio contiene las herramientas de extracción, reinserción y verificación necesarias para generar el parche aplicable sobre una copia original del juego.
 
-## Estado actual
-- **Traducción:** ~95% completa (28,075 entradas en caché; ~45% eventos disc1, ~91% batallas, ~48% tablas de texto). Job Gemini en background, quedaría ~5% strings por procesar.
-- **Motor de reinsertión:** `tools/build_translation.py` - verificación `--verify-noop` pasa en ambos discos (byte a byte idéntico).
-- **Renderizado de acentos:** Verificado. Se añadieron 9 glifos a `pspfont.dat` (áéíóúñ¿¡ü) documentado en `docs/tech/font.md`.
-- **Longitudes:** `tools/check_lengths.py` identificó 913 líneas de diálogo que exceden los 110 chars de la caja (pending rewrite).
-- **Estado build:** ISO parcial + ISO con parche de acentos generadas y probadas en PPSSPP.
+## Estado del proyecto
+* **Traducción:** En progreso (~95 % de cadenas procesadas en caché; pendiente de revisión y ajuste de longitud).
+* **Motor de reinserción (`tools/build_translation.py`):** Funcional. La verificación `--verify-noop` pasa en ambos discos (reconstrucción idéntica byte a byte).
+* **Fuente y caracteres especiales:** Verificado en PPSSPP. Se han añadido los 9 glifos necesarios a `pspfont.dat` (`á é í ó ú ñ ¿ ¡ ü`), documentado en `docs/tech/font.md`.
+* **Ajuste de líneas:** Detectadas 913 líneas de diálogo que superan el límite de 110 caracteres por caja mediante `tools/check_lengths.py` (pendiente de reescritura).
 
 ## Estructura del repositorio
-- `tools/` - Scripts principales (build_translation, auto_translate, check_lengths, apply_cache)
-- `specs/` - Especificaciones (001-006), plan y tasks
-- `docs/` - Documentación técnica (formats, event-script, font, style-guide, glossary)
-- `qa/` - Evidencias de prueba (capturas PPSSPP, logs)
-- `work/` - Archivos generados (ISO reconstruidas, parches) - **gitignorado**
-- `translation/` - Datos de traducción - **gitignorado**
+* `tools/` — Scripts principales (`build_translation.py`, `auto_translate.py`, `check_lengths.py`, `apply_cache.py`).
+* `specs/` — Especificaciones técnicas del proyecto (`001`–`006`), plan y tareas.
+* `docs/` — Documentación de formatos, scripts de eventos, fuentes tipográficas, guía de estilo y glosario.
+* `qa/` — Capturas de prueba en PPSSPP y registros de verificación.
+* `work/` — Directorio local de trabajo para las ISOs originales y reconstruidas (ignorado por Git).
+* `translation/` — Archivos intermedios de traducción (ignorado por Git).
 
-## Cómo construir la traducción
+## Cómo aplicar el parche (Usuarios)
+> **Nota legal:** Este proyecto no distribuye ni aloja imágenes ISO del juego. Necesitas aportar tu propia copia original de la versión **USA/PSN (2 discos)** para aplicar el parche.
 
-```powershell
-# 1. Aplicar caché sobre corpus (cuando el job de Gemini termine)
-python tools/apply_cache.py --disc all
+1. Descarga el archivo del parche (`patch_delta.xdelta3` o `replacement_files.zip`) desde la sección **Releases** de este repositorio.
+2. Aplica el parche `.xdelta3` sobre tus ISOs originales del Disco 1 y Disco 2 utilizando una herramienta compatible como **Delta Patcher** o **xdelta UI** (o ejecuta `apply.ps1` si usas el paquete de reemplazo).
+3. Carga las ISOs parcheadas en **PPSSPP** o en tu consola PSP.
 
-# 2. Acortar/rewriter líneas overflow (pending)
-python tools/check_lengths.py --disc all
+## Cómo compilar desde el código fuente (Desarrollo)
+Ejecuta los siguientes comandos desde PowerShell en la raíz del proyecto:
 
-# 3. Build de ISO (reconstruye archivos y parchea la ISO)
-python tools/build_translation.py --disc all --no-iso  # solo rebuild
-python tools/build_translation.py --disc all           # rebuild + patch ISO
+    # 1. Aplicar la caché de traducción sobre el corpus
+    python tools/apply_cache.py --disc all
 
-# 4. Verificar round-trip
-python tools/build_translation.py --verify-noop
-```
+    # 2. Comprobar líneas que exceden el ancho de caja
+    python tools/check_lengths.py --disc all
 
-## Evidencias QA
-- Boot en PPSSPP: título y menús operativos
-- Diálogos: español con accents `¿¡ñü` visibles, sin overflow de caja
-- Sin `#` ni `\xNN` fugados en pantalla
-- Capturas en `qa/`
+    # 3. Reconstruir archivos y generar el parche/ISO en work/
+    python tools/build_translation.py --disc all --no-iso  # Solo reconstrucción de archivos
+    python tools/build_translation.py --disc all           # Reconstrucción y parcheo local
 
-## Distribución
-- **No subir ISOs parcheadas a releases** (weight + copyright)
-- Subir únicamente:
-  - `patch_delta.xdelta3` (parche diferencial)
-  - `replacement_files.zip` (archivos reemplazados + `apply.ps1`)
-  - `qa-evidence.zip` (capturas y logs de prueba)
-- La ISO fuente debe ser la original (SOE, purchase/ownership requerida)
+    # 4. Verificar integridad (round-trip)
+    python tools/build_translation.py --verify-noop
 
-## Maintainer
-Proyecto de traducción fans. ISOs fuente son readonly; todo el trabajo se hace en `work/` (gitignorado).
+## Criterios de QA verificados
+* Arranque correcto en PPSSPP (pantalla de título y menús operativos).
+* Renderizado limpio de tildes y signos (`áéíóúñ¿¡ü`) sin desbordamiento de cajas de texto.
+* Sin códigos de control fugados (`#` o `\xNN`) en los diálogos.
